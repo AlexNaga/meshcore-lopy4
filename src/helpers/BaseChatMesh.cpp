@@ -945,6 +945,20 @@ ChannelDetails* BaseChatMesh::addChannel(const char* name, const char* psk_base6
 bool BaseChatMesh::getChannel(int idx, ChannelDetails& dest) {
   if (idx >= 0 && idx < MAX_GROUP_CHANNELS) {
     dest = channels[idx];
+    // Slot 0 is the implicit Public channel. If it appears unconfigured
+    // (empty name + all-zero secret — e.g. after a delete-and-restore cycle),
+    // report the well-known Public identity so companion apps and MeshMonitor
+    // see it as a real channel instead of an empty slot.
+    if (idx == 0 && dest.name[0] == 0) {
+      strcpy(dest.name, "Public");
+      static const uint8_t PUBLIC_SECRET[16] = {
+        0x8b, 0x33, 0x87, 0xe9, 0xc5, 0xcd, 0xea, 0x6a,
+        0xc9, 0xe5, 0xed, 0xba, 0xa1, 0x15, 0xcd, 0x72
+      };
+      memcpy(dest.channel.secret, PUBLIC_SECRET, 16);
+      memset(&dest.channel.secret[16], 0, 16);
+      mesh::Utils::sha256(dest.channel.hash, sizeof(dest.channel.hash), dest.channel.secret, 16);
+    }
     return true;
   }
   return false;
