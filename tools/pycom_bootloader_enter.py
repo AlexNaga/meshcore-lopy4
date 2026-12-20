@@ -68,6 +68,10 @@ def main():
     mask_bits(port, TRISA_ADDR, ~(1 << 5) & 0xFF)
     mask_bits(port, PORTA_ADDR, ~(1 << 5) & 0xFF)
 
+    print("Driving RC0 low (PIC serial bridge to ESP32 UART)...")
+    mask_bits(port, TRISC_ADDR, ~(1 << 0) & 0xFF)
+    mask_bits(port, PORTC_ADDR, ~(1 << 0) & 0xFF)
+
     print("Resetting ESP32 (RC5 toggle)...")
     mask_bits(port, TRISC_ADDR, ~(1 << 5) & 0xFF)
     mask_bits(port, PORTC_ADDR, ~(1 << 5) & 0xFF)

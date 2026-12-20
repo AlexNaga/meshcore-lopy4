@@ -44,6 +44,8 @@ def main():
     print("Releasing GPIO0 (RA5 high)...")
     mask_bits(port, TRISA_ADDR, ~(1 << 5) & 0xFF)
     set_bits(port, PORTA_ADDR, 1 << 5)
+
+    print("Releasing RC0 (input / hi-Z)...")
     set_bits(port, TRISC_ADDR, 1 << 0)
 
     print("Resetting ESP32 into normal boot...")

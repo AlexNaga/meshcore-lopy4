@@ -103,22 +103,26 @@ The PIC16LF1459 on Expansion Board 3 (USB VID:PID `04D8:EF98`) exposes a command
 |---|---|---|
 | TRISA | `0x08C` | Bit 5 = RA5 direction (0=output, 1=input) |
 | PORTA | `0x00C` | Bit 5 = RA5 value → **ESP32 GPIO0** |
-| TRISC | `0x08E` | Bit 5 = RC5 direction → **ESP32 EN/Reset** |
-| PORTC | `0x00E` | Bit 5 = RC5 value → **ESP32 EN/Reset** |
+| TRISC | `0x08E` | Bit 0 = RC0 direction → **PIC UART bridge**, Bit 5 = RC5 direction → **ESP32 EN/Reset** |
+| PORTC | `0x00E` | Bit 0 = RC0 value → **PIC UART bridge**, Bit 5 = RC5 value → **ESP32 EN/Reset** |
 
 ### Bootloader entry sequence
 
 1. Set RA5 as output, drive low → GPIO0 = GND (selects bootloader on next reset)
-2. Set RC5 as output, drive low → EN = GND (hold ESP32 in reset)
-3. Wait 200ms
-4. Drive RC5 high → EN released (ESP32 boots with GPIO0 low = bootloader)
-5. Wait 500ms, then flash with esptool `--before no-reset`
+2. Set RC0 as output, drive low → PIC bridges USB serial to ESP32 UART (required for esptool communication)
+3. Set RC5 as output, drive low → EN = GND (hold ESP32 in reset)
+4. Wait 200ms
+5. Drive RC5 high → EN released (ESP32 boots with GPIO0 low = bootloader)
+6. Wait 500ms, then flash with esptool `--before no-reset`
+
+> **Note:** Without step 2 (RC0 low), the PIC does not route USB serial data to the ESP32 UART and esptool fails with "No serial data received."
 
 ### Normal boot sequence (after flashing)
 
 1. Drive RA5 high → GPIO0 = VCC (normal execution mode)
-2. Toggle RC5 low→high → reset ESP32
-3. ESP32 boots normally from flash
+2. Release RC0 (set as input / hi-Z) → PIC returns to normal serial bridge mode
+3. Toggle RC5 low→high → reset ESP32
+4. ESP32 boots normally from flash
 
 ### Reference
 

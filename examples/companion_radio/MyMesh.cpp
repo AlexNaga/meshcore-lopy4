@@ -991,6 +991,29 @@ void MyMesh::begin() {
   addChannel("Public", PUBLIC_GROUP_PSK); // pre-configure public channel
   _store->loadChannels(this);
 
+  // Re-assert well-known Public identity on slot 0 if loadChannels restored
+  // an empty entry (e.g. after a delete-and-restore cycle).  Without this,
+  // MeshMonitor and companion apps see channel 0 as "private".
+  {
+    ChannelDetails ch0;
+    if (getChannel(0, ch0)) {
+      // getChannel already synthesises "Public" for an empty slot 0, but the
+      // underlying array stays blank.  Detect that by checking the original:
+      // build a temp from the well-known PSK and compare secrets.
+      static const uint8_t PUBLIC_SECRET[16] = {
+        0x8b, 0x33, 0x87, 0xe9, 0xc5, 0xcd, 0xea, 0x6a,
+        0xc9, 0xe5, 0xed, 0xba, 0xa1, 0x15, 0xcd, 0x72
+      };
+      // If the secret doesn't match Public, slot 0 was loaded with valid
+      // non-Public data — leave it alone.  If it *does* match (including the
+      // getChannel synthesis path where the slot was blank), persist it so
+      // the actual channel array has the real Public identity.
+      if (memcmp(ch0.channel.secret, PUBLIC_SECRET, 16) == 0) {
+        setChannel(0, ch0);  // writes the synthesised Public back into the array
+      }
+    }
+  }
+
   radio_driver.setParams(_prefs.freq, _prefs.bw, _prefs.sf, _prefs.cr);
   radio_driver.setTxPower(_prefs.tx_power_dbm);
   radio_driver.setRxBoostedGainMode(_prefs.rx_boosted_gain);
